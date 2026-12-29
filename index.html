@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="TOEIC Master">
+  <meta name="theme-color" content="#4338ca">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <title>TOEIC Master Pro | スコア別・英単語＆英文法学習アプリ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --safe-bottom: env(safe-area-inset-bottom, 0px); --safe-top: env(safe-area-inset-top, 0px); }
+    body {
+      font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    .app-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      background-color: #f8fafc;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 40px rgba(15, 23, 42, 0.08);
+    }
+    header { padding-top: calc(12px + var(--safe-top)); }
+    @media (min-width: 481px) {
+      body { padding: 16px 0; background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%); }
+      .app-shell {
+        min-height: calc(100vh - 32px);
+        max-height: calc(100vh - 32px);
+        border-radius: 28px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.8);
+      }
+    }
+    .main-scroll {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: calc(88px + var(--safe-bottom));
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .perspective-1000 { perspective: 1000px; }
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .flip-card-inner.is-flipped { transform: rotateY(180deg); }
+    .flip-card-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .flip-card-back { transform: rotateY(180deg); }
+    .fade-in { animation: fadeIn 0.22s ease-out forwards; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .timer-bar { transition: width 0.1s linear; }
+    .bottom-nav { padding-bottom: calc(8px + var(--safe-bottom)); }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header id="app-header" class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 pb-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center text-white font-extrabold text-sm shadow-sm">T</div>
+        <div>
+          <h1 class="text-sm font-extrabold tracking-tight text-slate-900 leading-none">TOEIC Master Pro</h1>
+          <p id="header-subtitle" class="text-[11px] font-medium text-slate-500 mt-0.5">目標スコア: 730点</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span id="save-badge" class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-lg">保存済</span>
+        <button onclick="openInstallModal()" class="text-[11px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 active:scale-95 transition px-2.5 py-1.5 rounded-lg flex items-center gap-1">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+          <span>PWA</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="main-content" class="main-scroll px-4 pt-4"></main>
+
+    <nav class="bottom-nav fixed sm:absolute bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-2 pt-2 flex items-center justify-around">
+      <button onclick="switchTab('home')" id="nav-home" class="nav-btn flex flex-col items-center justify-center w-1/4 py-1 rounded-xl transition">
+        <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        <span class="text-[10px] font-bold">ホーム</span>
+      </button>
+      <button onclick="switchTab('vocab')" id="nav-vocab" class="nav-btn flex flex-col items-center justify-center w-1/4 py-1 rounded-xl transition">
+        <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        <span class="text-[10px] font-bold">英単語</span>
+      </button>
+      <button onclick="switchTab('grammar')" id="nav-grammar" class="nav-btn flex flex-col items-center justify-center w-1/4 py-1 rounded-xl transition">
+        <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        <span class="text-[10px] font-bold">英文法</span>
+      </button>
+      <button onclick="switchTab('review')" id="nav-review" class="nav-btn flex flex-col items-center justify-center w-1/4 py-1 rounded-xl transition">
+        <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        <span class="text-[10px] font-bold">復習・記録</span>
+      </button>
+    </nav>
+
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap"></div>
+    <div id="modal-overlay" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
+      <div id="modal-box" class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl fade-in"></div>
+    </div>
+  </div>
+
+  <script>
+    const LEVELS = [600, 730, 860, 990];
+    const LEVEL_META = {
+      600: { label: '600点', title: '基礎ビジネス英語', bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200', badge: 'bg-emerald-600 text-white', bar: 'bg-emerald-500' },
+      730: { label: '730点', title: '中級・実務応用', bg: 'bg-blue-50', text: 'text-blue-700', border: 'border-blue-200', badge: 'bg-blue-600 text-white', bar: 'bg-blue-500' },
+      860: { label: '860点', title: '上級・ビジネス交渉', bg: 'bg-purple-50', text: 'text-purple-700', border: 'border-purple-200', badge: 'bg-purple-600 text-white', bar: 'bg-purple-500' },
+      990: { label: '990点', title: '満点・ネイティブ級', bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200', badge: 'bg-amber-500 text-white', bar: 'bg-amber-500' }
+    };
+    const GRAMMAR_CATEGORIES = ['全分野', '品詞', '時制・態', '接続詞・前置詞', '関係詞・代名詞', '不定詞・動名詞・分詞', '仮定法・比較・語法'];
+
+    const VOCAB_DATA = [
+      { id: 'v600_01', level: 600, word: 'schedule', pos: '名/動', phonetic: '/ˈskedʒuːl/', meaning: '予定、日程；〜を予定する', exEn: 'The meeting is scheduled for 2:00 PM tomorrow.', exJa: '会議は明日の午後2時に予定されています。', tip: 'be scheduled for [日時] / be scheduled to [動詞] が超頻出。' },
+      { id: 'v600_02', level: 600, word: 'confirm', pos: '動', phonetic: '/kənˈfɜːrm/', meaning: '〜を確認する、確定する', exEn: 'Please confirm your attendance by Friday.', exJa: '金曜日までにご出席を確認してください。', tip: 'confirmation（確認・予約確認書）の名詞形も頻出。' },
+      { id: 'v600_03', level: 600, word: 'department', pos: '名', phonetic: '/dɪˈpɑːrtmənt/', meaning: '部署、部門', exEn: 'She was transferred to the marketing department.', exJa: '彼女はマーケティング部に異動になりました。', tip: 'accounting / sales / human resources など部署名とセットで出る。' },
+      { id: 'v600_04', level: 600, word: 'employee', pos: '名', phonetic: '/ɪmˈplɔɪiː/', meaning: '従業員、社員', exEn: 'All employees must wear an ID badge.', exJa: 'すべての従業員はIDバッジを着用しなければなりません。', tip: 'employer（雇用主）と語尾の -ee / -er で区別する。' },
+      { id: 'v600_05', level: 600, word: 'available', pos: '形', phonetic: '/əˈveɪləbl/', meaning: '利用可能な、手に入る、手が空いている', exEn: 'The conference room is available after 3:00 PM.', exJa: '会議室は午後3時以降に利用可能です。', tip: 'Part 2/3/7すべてで最頻出。availability（空き状況）も要暗記。' },
+      { id: 'v600_06', level: 600, word: 'submit', pos: '動', phonetic: '/səbˈmɪt/', meaning: '〜を提出する', exEn: 'You need to submit the expense report today.', exJa: '今日中に経費報告書を提出する必要があります。', tip: 'turn in / hand in の言い換えとしてPart 7でよく出る。' },
+      { id: 'v600_07', level: 600, word: 'contract', pos: '名/動', phonetic: '/ˈkɑːntrækt/', meaning: '契約（書）；契約する', exEn: 'Both companies signed a two-year contract.', exJa: '両社は2年間の契約に署名しました。', tip: 'renew a contract（契約を更新する）が定番コロケーション。' },
+      { id: 'v600_08', level: 600, word: 'budget', pos: '名', phonetic: '/ˈbʌdʒɪt/', meaning: '予算', exEn: 'We must complete the project within budget.', exJa: '私たちは予算内でプロジェクトを完了しなければなりません。', tip: 'within budget（予算内で）/ over budget（予算オーバーで）。' },
+      { id: 'v600_09', level: 600, word: 'client', pos: '名', phonetic: '/ˈklaɪənt/', meaning: '顧客、取引先', exEn: 'Mr. Sato is meeting with a key client.', exJa: '佐藤氏は重要な顧客と面談しています。', tip: 'customerより専門的・法人向けの顧客を指すことが多い。' },
+      { id: 'v600_10', level: 600, word: 'delay', pos: '名/動', phonetic: '/dɪˈleɪ/', meaning: '遅延、遅れ；〜を遅らせる', exEn: 'The flight was delayed due to heavy snow.', exJa: '大雪のためフライトが遅延しました。', tip: 'without delay（遅滞なく・直ちに）は重要熟語。' },
+      { id: 'v600_11', level: 600, word: 'refund', pos: '名/動', phonetic: '/ˈriːfʌnd/', meaning: '返金、払い戻し；〜を返金する', exEn: 'Customers can request a full refund within 30 days.', exJa: '顧客は30日以内であれば全額返金を請求できます。', tip: 'full refund（全額返金）、refundable（返金可能な）。' },
+      { id: 'v600_12', level: 600, word: 'annual', pos: '形', phonetic: '/ˈænjuəl/', meaning: '年1回の、年次の', exEn: 'Our annual sales conference will be held in Osaka.', exJa: '当社の年次営業会議は大阪で開催されます。', tip: 'annually（毎年）や quarterly（四半期ごとの）とセットで覚える。' },
+      { id: 'v600_13', level: 600, word: 'require', pos: '動', phonetic: '/rɪˈkwaɪər/', meaning: '〜を必要とする、要求する', exEn: 'This position requires at least three years of experience.', exJa: 'この職種には少なくとも3年の経験が必要です。', tip: 'requirement（要件・必要条件）は求人広告文で必須。' },
+      { id: 'v600_14', level: 600, word: 'provide', pos: '動', phonetic: '/prəˈvaɪd/', meaning: '〜を提供する', exEn: 'The hotel provides free shuttle service to the airport.', exJa: 'ホテルは空港への無料シャトルサービスを提供しています。', tip: 'provide A with B（AにBを提供する）の語法がPart 5頻出。' },
+      { id: 'v600_15', level: 600, word: 'notify', pos: '動', phonetic: '/ˈnoʊtɪfaɪ/', meaning: '〜に通知する、知らせる', exEn: 'Please notify us immediately if your address changes.', exJa: '住所が変更された場合は直ちに当社へご連絡ください。', tip: 'notify 人 of [事] の形をとる。inform と同じ語法。' },
+      { id: 'v600_16', level: 600, word: 'equipment', pos: '名', phonetic: '/ɪˈkwɪpmənt/', meaning: '備品、設備、機器', exEn: 'We invested in new office equipment this year.', exJa: '今年は新しいオフィス機器に投資しました。', tip: '不可算名詞なので a や -s は付かない！Part 5の定番ひっかけ。' },
+      { id: 'v600_17', level: 600, word: 'invoice', pos: '名', phonetic: '/ˈɪnvɔɪs/', meaning: '請求書', exEn: 'The invoice must be paid within 15 business days.', exJa: '請求書は15営業日以内に支払われなければなりません。', tip: 'bill のビジネス表現。経理・発注メールで必ず登場。' },
+      { id: 'v600_18', level: 600, word: 'attend', pos: '動', phonetic: '/əˈtend/', meaning: '〜に出席する', exEn: 'Over 200 guests attended the charity gala.', exJa: '200名以上の招待客がチャリティパーティーに出席しました。', tip: '他動詞なので attend to は不要（attend the meeting）。' },
+      { id: 'v600_19', level: 600, word: 'warehouse', pos: '名', phonetic: '/ˈwerhaʊs/', meaning: '倉庫', exEn: 'The shipment left the warehouse early this morning.', exJa: '荷物は今朝早く倉庫を出発しました。', tip: 'inventory（在庫）や shipment（発送）とセットで出る。' },
+      { id: 'v600_20', level: 600, word: 'approve', pos: '動', phonetic: '/əˈpruːv/', meaning: '〜を承認する', exEn: 'The director approved the revised marketing plan.', exJa: '部長は修正されたマーケティング計画を承認しました。', tip: 'approval（承認）。seek approval（承認を求める）。' },
+      { id: 'v730_01', level: 730, word: 'implement', pos: '動', phonetic: '/ˈɪmplɪment/', meaning: '〜を実施する、実行に移す', exEn: 'The company will implement a new security policy next month.', exJa: '会社は来月、新しいセキュリティ方針を実施します。', tip: 'implementation（実施・導入）。方針・制度・システムに使う。' },
+      { id: 'v730_02', level: 730, word: 'accommodate', pos: '動', phonetic: '/əˈkɑːmədeɪt/', meaning: '〜を収容する、要望に応える', exEn: 'The ballroom can accommodate up to 500 guests.', exJa: 'その宴会場は最大500名のゲストを収容できます。', tip: 'ホテル・イベント会場・顧客要望への対応の3パターンで頻出。' },
+      { id: 'v730_03', level: 730, word: 'eligible', pos: '形', phonetic: '/ˈelɪdʒəbl/', meaning: '資格がある、適格な', exEn: 'Full-time staff are eligible for health insurance benefits.', exJa: '正社員は健康保険の給付を受ける資格があります。', tip: 'be eligible for [名詞] / be eligible to [動詞] が鉄板。' },
+      { id: 'v730_04', level: 730, word: 'negotiate', pos: '動', phonetic: '/nɪˈɡoʊʃieɪt/', meaning: '〜を交渉する', exEn: 'We are negotiating the terms of the lease agreement.', exJa: '私たちは賃貸契約の条件を交渉しています。', tip: 'negotiation（交渉）。contract / terms / salary と相性抜群。' },
+      { id: 'v730_05', level: 730, word: 'reimburse', pos: '動', phonetic: '/ˌriːɪmˈbɜːrs/', meaning: '〜を払い戻す、経費を精算する', exEn: 'The company will reimburse you for travel expenses.', exJa: '会社はあなたの出張費を精算します。', tip: 'reimburse 人 for [費用] の形。reimbursement（払い戻し）。' },
+      { id: 'v730_06', level: 730, word: 'mandatory', pos: '形', phonetic: '/ˈmændətɔːri/', meaning: '義務的な、必須の', exEn: 'Attendance at the safety workshop is mandatory.', exJa: '安全ワークショップへの参加は義務です。', tip: 'required / compulsory の言い換え。反対語は optional。' },
+      { id: 'v730_07', level: 730, word: 'itinerary', pos: '名', phonetic: '/aɪˈtɪnəreri/', meaning: '旅程表、旅行計画', exEn: 'I have attached the updated travel itinerary.', exJa: '更新された出張の旅程表を添付しました。', tip: '出張・フライト関連のメール問題で超頻出。' },
+      { id: 'v730_08', level: 730, word: 'comprehensive', pos: '形', phonetic: '/ˌkɑːmprɪˈhensɪv/', meaning: '包括的な、総合的な', exEn: 'We conducted a comprehensive review of our operations.', exJa: '私たちは業務の包括的な見直しを行いました。', tip: 'thorough（徹底的な）と言い換えられることが多い。' },
+      { id: 'v730_09', level: 730, word: 'allocate', pos: '動', phonetic: '/ˈæləkeɪt/', meaning: '〜を割り当てる、配分する', exEn: 'Additional funds were allocated to the research team.', exJa: '追加の資金が研究チームに割り当てられました。', tip: 'allocate [資源・予算・時間] to [対象] の形で覚える。' },
+      { id: 'v730_10', level: 730, word: 'streamline', pos: '動', phonetic: '/ˈstriːmlaɪn/', meaning: '〜を合理化する、効率化する', exEn: 'The new software will streamline our billing process.', exJa: '新しいソフトウェアは請求業務を効率化します。', tip: '業務改善・IT導入の記事でよく登場する。' },
+      { id: 'v730_11', level: 730, word: 'comply', pos: '動', phonetic: '/kəmˈplaɪ/', meaning: '（規則などに）従う、準拠する', exEn: 'All factories must comply with environmental regulations.', exJa: 'すべての工場は環境規制に従わなければなりません。', tip: '必ず comply with で使う自動詞。compliance（法令順守）。' },
+      { id: 'v730_12', level: 730, word: 'tentative', pos: '形', phonetic: '/ˈtentətɪv/', meaning: '仮の、暫定的な', exEn: 'Here is the tentative schedule for next week.', exJa: 'こちらが来週の仮のスケジュールです。', tip: '「まだ確定していない」という意味でPart 3/4/7の根拠になる。' },
+      { id: 'v730_13', level: 730, word: 'revise', pos: '動', phonetic: '/rɪˈvaɪz/', meaning: '〜を修正する、改訂する', exEn: 'Please revise the draft before sending it to the client.', exJa: '顧客に送る前に下書きを修正してください。', tip: 'revision（修正版）。update / modify と近い意味。' },
+      { id: 'v730_14', level: 730, word: 'substantial', pos: '形', phonetic: '/səbˈstænʃl/', meaning: 'かなりの、大幅な、実質的な', exEn: 'Sales showed a substantial increase in the third quarter.', exJa: '第3四半期の売上は大幅な増加を示しました。', tip: 'significant / considerable の類義語として頻出。' },
+      { id: 'v730_15', level: 730, word: 'promptly', pos: '副', phonetic: '/ˈprɑːmptli/', meaning: '迅速に、遅滞なく、時間通りに', exEn: 'The seminar will begin promptly at 9:00 AM.', exJa: 'セミナーは午前9時ちょうどに開始します。', tip: 'immediately や on time の言い換え。Part 5副詞問題で定番。' },
+      { id: 'v730_16', level: 730, word: 'defect', pos: '名', phonetic: '/ˈdiːfekt/', meaning: '欠陥、不具合', exEn: 'The product was recalled due to a manufacturing defect.', exJa: 'その製品は製造上の欠陥によりリコールされました。', tip: 'defective（欠陥のある）はクレームメールで頻出。' },
+      { id: 'v730_17', level: 730, word: 'credential', pos: '名', phonetic: '/krəˈdenʃl/', meaning: '資格、経歴、証明書（通常複数形）', exEn: 'She has impressive credentials in financial management.', exJa: '彼女は財務管理において素晴らしい経歴を持っています。', tip: '求人・採用文脈で qualifications の言い換えとして出る。' },
+      { id: 'v730_18', level: 730, word: 'subsidiary', pos: '名', phonetic: '/səbˈsɪdieri/', meaning: '子会社', exEn: 'The firm acquired a small subsidiary in Germany.', exJa: 'その企業はドイツの小さな子会社を買収しました。', tip: 'M&A・企業ニュース記事の定番語彙。' },
+      { id: 'v730_19', level: 730, word: 'inventory', pos: '名', phonetic: '/ˈɪnvəntɔːri/', meaning: '在庫、棚卸し', exEn: 'We need to check our current inventory before ordering.', exJa: '発注する前に現在の在庫を確認する必要があります。', tip: 'stock のビジネス表現。小売・物流のトピックで必須。' },
+      { id: 'v730_20', level: 730, word: 'outsource', pos: '動', phonetic: '/ˈaʊtsɔːrs/', meaning: '〜を外部委託する', exEn: 'Many tech firms outsource their customer support.', exJa: '多くのIT企業がカスタマーサポートを外部委託しています。', tip: 'コスト削減や業務効率化の文脈で頻出。' },
+      { id: 'v860_01', level: 860, word: 'mitigate', pos: '動', phonetic: '/ˈmɪtɪɡeɪt/', meaning: '（リスク・被害など）を軽減する、緩和する', exEn: 'We took steps to mitigate the financial risk.', exJa: '私たちは財務リスクを軽減するための措置を講じました。', tip: 'risk / impact / damage を目的語にとるのが定番。' },
+      { id: 'v860_02', level: 860, word: 'discrepancy', pos: '名', phonetic: '/dɪˈskrepənsi/', meaning: '不一致、食い違い', exEn: 'There is a discrepancy between the invoice and the receipt.', exJa: '請求書と領収書の間に食い違いがあります。', tip: '経理・発注トラブルのメールで高頻度で出題される。' },
+      { id: 'v860_03', level: 860, word: 'contingent', pos: '形', phonetic: '/kənˈtɪndʒənt/', meaning: '〜次第の、条件付きの', exEn: 'The job offer is contingent upon a background check.', exJa: 'その内定は身元調査の結果次第です。', tip: 'be contingent on / upon 〜（〜を条件とする）は860点必須熟語。' },
+      { id: 'v860_04', level: 860, word: 'unanimous', pos: '形', phonetic: '/juˈnænɪməs/', meaning: '満場一致の、全員一致の', exEn: 'The board reached a unanimous decision to expand.', exJa: '取締役会は事業拡大について満場一致の決定を下しました。', tip: 'unanimously（満場一致で）もPart 5で狙われやすい。' },
+      { id: 'v860_05', level: 860, word: 'lucrative', pos: '形', phonetic: '/ˈluːkrətɪv/', meaning: '利益の上がる、儲かる', exEn: 'They secured a lucrative government contract.', exJa: '彼らは非常に利益の上がる政府契約を獲得しました。', tip: 'profitable の上級言い換え。契約・市場の形容詞として出る。' },
+      { id: 'v860_06', level: 860, word: 'expedite', pos: '動', phonetic: '/ˈekspədaɪt/', meaning: '〜を促進する、迅速に処理する', exEn: 'We will expedite the shipping of your replacement part.', exJa: '交換部品の発送を迅速に手配いたします。', tip: 'speed up のフォーマル表現。配送・手続きの文脈で頻出。' },
+      { id: 'v860_07', level: 860, word: 'stringent', pos: '形', phonetic: '/ˈstrɪndʒənt/', meaning: '厳しい、厳格な', exEn: 'All products undergo stringent quality control tests.', exJa: 'すべての製品は厳格な品質管理テストを受けます。', tip: 'strict の上級語。regulations / standards / criteria とセット。' },
+      { id: 'v860_08', level: 860, word: 'surplus', pos: '名', phonetic: '/ˈsɜːrpləs/', meaning: '余剰、黒字、余り', exEn: 'The surplus funds will be reinvested in staff training.', exJa: '余剰資金は社員研修に再投資されます。', tip: '反対語は deficit（赤字・不足）や shortage（不足）。' },
+      { id: 'v860_09', level: 860, word: 'corroborate', pos: '動', phonetic: '/kəˈrɑːbəreɪt/', meaning: '〜を裏付ける、確証する', exEn: 'Recent sales figures corroborate our initial forecast.', exJa: '最近の売上数字が当初の予測を裏付けています。', tip: 'support / confirm の上級語彙。データ分析記事で登場。' },
+      { id: 'v860_10', level: 860, word: 'obsolete', pos: '形', phonetic: '/ˌɑːbsəˈliːt/', meaning: '時代遅れの、廃れた', exEn: 'Rapid innovation made the older software obsolete.', exJa: '急速な技術革新により旧式のソフトウェアは時代遅れになった。', tip: 'outdated の言い換え。IT・製造業のトピックで頻出。' },
+      { id: 'v860_11', level: 860, word: 'stipulate', pos: '動', phonetic: '/ˈstɪpjuleɪt/', meaning: '（契約などで）〜を規定する、明記する', exEn: 'The contract stipulates that payment is due within 30 days.', exJa: '契約書には30日以内の支払いが規定されています。', tip: '契約条項・規約のPart 7文書でよく使われる。' },
+      { id: 'v860_12', level: 860, word: 'precedent', pos: '名', phonetic: '/ˈpresɪdənt/', meaning: '前例、先例', exEn: 'This merger sets a new precedent in the industry.', exJa: 'この合併は業界に新たな前例を作るものです。', tip: 'set a precedent（前例を作る）、unprecedented（前例のない）。' },
+      { id: 'v860_13', level: 860, word: 'reconcile', pos: '動', phonetic: '/ˈrekənsaɪl/', meaning: '（帳簿など）を照合する、調和させる', exEn: 'Accountants reconcile the bank statements every month.', exJa: '経理担当者は毎月銀行の取引明細書を照合します。', tip: 'ビジネス英語では「和解する」より「（数字・帳簿を）一致させる」で頻出。' },
+      { id: 'v860_14', level: 860, word: 'alleviate', pos: '動', phonetic: '/əˈliːvieɪt/', meaning: '（負担・渋滞・問題など）を和らげる', exEn: 'The new highway is expected to alleviate traffic congestion.', exJa: '新しい高速道路は交通渋滞を緩和すると期待されています。', tip: 'ease / relieve の上級言い換え。' },
+      { id: 'v860_15', level: 860, word: 'viable', pos: '形', phonetic: '/ˈvaɪəbl/', meaning: '実行可能な、採算が取れる', exEn: 'Solar power has become a financially viable option.', exJa: '太陽光発電は経済的に採算の取れる選択肢となりました。', tip: 'feasible / workable と類義。alternative / solution とセット。' },
+      { id: 'v860_16', level: 860, word: 'proliferate', pos: '動', phonetic: '/prəˈlɪfəreɪt/', meaning: '急増する、急速に広まる', exEn: 'Co-working spaces have proliferated across major cities.', exJa: 'コワーキングスペースが主要都市全体で急増しています。', tip: '自動詞。increase rapidly の言い換えとしてPart 7で出る。' },
+      { id: 'v860_17', level: 860, word: 'endeavor', pos: '名/動', phonetic: '/ɪnˈdevər/', meaning: '努力、試み；努力する', exEn: 'We wish you every success in your future endeavors.', exJa: 'あなたの今後のご活躍を心よりお祈り申し上げます。', tip: '退職・異動の挨拶メールの結びの定番表現。' },
+      { id: 'v860_18', level: 860, word: 'bolster', pos: '動', phonetic: '/ˈboʊlstər/', meaning: '〜を強化する、てこ入れする', exEn: 'The campaign aims to bolster brand awareness in Asia.', exJa: 'そのキャンペーンはアジアでのブランド認知度を高めることを目指しています。', tip: 'strengthen / boost の上級語彙。' },
+      { id: 'v860_19', level: 860, word: 'scrutinize', pos: '動', phonetic: '/ˈskruːtənaɪz/', meaning: '〜を精査する、綿密に調べる', exEn: 'Auditors carefully scrutinized the quarterly financial reports.', exJa: '監査人たちは四半期財務報告書を綿密に精査しました。', tip: 'examine closely の言い換え。scrutiny（精査）も重要。' },
+      { id: 'v860_20', level: 860, word: 'imminent', pos: '形', phonetic: '/ˈɪmɪnənt/', meaning: '差し迫った、目前の', exEn: 'An announcement regarding the merger is imminent.', exJa: '合併に関する発表が目前に迫っています。', tip: 'eminent（著名な）との綴り・意味の混同に注意。' },
+      { id: 'v990_01', level: 990, word: 'ubiquitous', pos: '形', phonetic: '/juːˈbɪkwɪtəs/', meaning: '至る所にある、遍在する', exEn: 'Contactless payment terminals have become ubiquitous.', exJa: '非接触決済端末はどこにでもある存在になりました。', tip: 'everywhere / widespread の最上級言い換え。' },
+      { id: 'v990_02', level: 990, word: 'exacerbate', pos: '動', phonetic: '/ɪɡˈzæsərbeɪt/', meaning: '（問題・状況）を悪化させる', exEn: 'Supply chain disruptions exacerbated the chip shortage.', exJa: 'サプライチェーンの混乱が半導体不足をさらに悪化させました。', tip: 'worsen / aggravate のフォーマル表現。' },
+      { id: 'v990_03', level: 990, word: 'pragmatic', pos: '形', phonetic: '/præɡˈmætɪk/', meaning: '実用的な、現実主義的な', exEn: 'The CEO took a pragmatic approach to cost reduction.', exJa: 'CEOはコスト削減に対して現実的なアプローチを取りました。', tip: 'practical の上級語。idealistic（理想主義的な）の対義語。' },
+      { id: 'v990_04', level: 990, word: 'ameliorate', pos: '動', phonetic: '/əˈmiːliəreɪt/', meaning: '（悪条件・不満など）を改善する、良くする', exEn: 'New policies were introduced to ameliorate working conditions.', exJa: '労働条件を改善するために新たな方針が導入されました。', tip: 'improve の難関語彙。悪い状態を良くするニュアンス。' },
+      { id: 'v990_05', level: 990, word: 'resilient', pos: '形', phonetic: '/rɪˈzɪliənt/', meaning: '回復力のある、打たれ強い', exEn: 'The local economy proved remarkably resilient after the downturn.', exJa: '地域経済は景気後退後、驚くほどの回復力を示しました。', tip: 'resilience（回復力・強靭さ）は近年のビジネス英語トレンド語。' },
+      { id: 'v990_06', level: 990, word: 'consolidate', pos: '動', phonetic: '/kənˈsɑːlɪdeɪt/', meaning: '〜を統合する、強固にする', exEn: 'The firm plans to consolidate its three regional warehouses.', exJa: 'その企業は3つの地域倉庫を統合する計画です。', tip: '複数の拠点・部署・負債を1つにまとめる文脈で頻出。' },
+      { id: 'v990_07', level: 990, word: 'indispensable', pos: '形', phonetic: '/ˌɪndɪˈspensəbl/', meaning: '不可欠な、なくてはならない', exEn: 'Data analytics has become an indispensable tool for marketers.', exJa: 'データ分析はマーケターにとって不可欠なツールになっています。', tip: 'essential / vital の最上級表現。' },
+      { id: 'v990_08', level: 990, word: 'meticulous', pos: '形', phonetic: '/məˈtɪkjələs/', meaning: '細部まで注意深い、綿密な', exEn: 'Her meticulous attention to detail prevented costly errors.', exJa: '彼女の細部への綿密な配慮が高額なミスを防ぎました。', tip: 'attention to detail / planning と組み合わせて出題される。' },
+      { id: 'v990_09', level: 990, word: 'ramification', pos: '名', phonetic: '/ˌræmɪfɪˈkeɪʃn/', meaning: '（決定などの）波及効果、重大な影響（通常複数形）', exEn: 'We must consider the legal ramifications of this policy.', exJa: 'この方針の法的な影響を考慮しなければなりません。', tip: 'consequence / implication の難関言い換え。' },
+      { id: 'v990_10', level: 990, word: 'tenuous', pos: '形', phonetic: '/ˈtenjuəs/', meaning: '希薄な、根拠の薄い、不安定な', exEn: 'The connection between the two market trends remains tenuous.', exJa: '2つの市場動向の関連性は依然として希薄です。', tip: 'weak / fragile に近い。データや根拠の弱さを述べる時に使用。' },
+      { id: 'v990_11', level: 990, word: 'equivocal', pos: '形', phonetic: '/ɪˈkwɪvəkl/', meaning: '曖昧な、どちらとも取れる', exEn: 'The spokesperson gave an equivocal answer regarding the layoffs.', exJa: '広報担当者は人員削減に関して曖昧な回答をしました。', tip: 'ambiguous の上級語。反対語は unequivocal（明確な）。' },
+      { id: 'v990_12', level: 990, word: 'circumvent', pos: '動', phonetic: '/ˌsɜːrkəmˈvent/', meaning: '（規則・障害など）を回避する、すり抜ける', exEn: 'The new system was designed to circumvent bureaucratic delays.', exJa: '新システムはお役所的な遅延を回避するよう設計されました。', tip: 'bypass / avoid のフォーマル語彙。' },
+      { id: 'v990_13', level: 990, word: 'ostensibly', pos: '副', phonetic: '/ɑːˈstensəbli/', meaning: '表向きは、表面的には', exEn: 'The trip was ostensibly for training, though he met clients too.', exJa: 'その出張は表向きは研修だったが、顧客とも面会した。', tip: 'seemingly / apparently の上級副詞。本音と建前の対比で出る。' },
+      { id: 'v990_14', level: 990, word: 'perfunctory', pos: '形', phonetic: '/pərˈfʌŋktəri/', meaning: 'おざなりの、形式的な', exEn: 'The inspector conducted only a perfunctory review of the site.', exJa: '検査官は現場のおざなりな確認しか行いませんでした。', tip: 'superficial / hasty に近い。監査や評価の文脈で出る。' },
+      { id: 'v990_15', level: 990, word: 'commensurate', pos: '形', phonetic: '/kəˈmenʃərət/', meaning: '（経験・能力などに）相応した、見合った', exEn: 'Salary will be commensurate with experience and qualifications.', exJa: '給与は経験および資格に見合ったものとなります。', tip: 'be commensurate with 〜 は求人広告の超定番フレーズ！' },
+      { id: 'v990_16', level: 990, word: 'preclude', pos: '動', phonetic: '/prɪˈkluːd/', meaning: '〜を不可能にする、排除する', exEn: 'Tight deadlines preclude any major changes to the design.', exJa: '厳しい納期のため、デザインの大幅な変更は不可能です。', tip: 'prevent / rule out の上級語彙。' },
+      { id: 'v990_17', level: 990, word: 'reiterate', pos: '動', phonetic: '/riˈɪtəreɪt/', meaning: '〜を繰り返し述べる、強調する', exEn: 'The director reiterated the importance of data privacy.', exJa: '部長はデータプライバシーの重要性を繰り返し強調しました。', tip: 'repeat / emphasize のビジネス表現。会議議事録などで頻出。' },
+      { id: 'v990_18', level: 990, word: 'ephemeral', pos: '形', phonetic: '/ɪˈfemərəl/', meaning: '一時的な、短命の', exEn: 'Consumer enthusiasm for the gadget proved ephemeral.', exJa: 'そのガジェットに対する消費者の熱狂は一時的なものでした。', tip: 'short-lived / temporary の上級語彙。' },
+      { id: 'v990_19', level: 990, word: 'catalyst', pos: '名', phonetic: '/ˈkætəlɪst/', meaning: 'きっかけ、促進剤、触媒', exEn: 'The new rail line served as a catalyst for urban renewal.', exJa: '新路線は都市再開発のきっかけとなりました。', tip: '変化を引き起こす要因を指すビジネス記事の頻出語。' },
+      { id: 'v990_20', level: 990, word: 'vindicate', pos: '動', phonetic: '/ˈvɪndɪkeɪt/', meaning: '（決定・主張など）の正当性を証明する', exEn: 'Record profits vindicated the board’s bold investment strategy.', exJa: '過去最高の利益が取締役会の大胆な投資戦略の正当性を証明した。', tip: 'justify / prove right の難関語彙。' }
+    ];
+
+    const GRAMMAR_DATA = [
+      { id: 'g600_01', level: 600, category: '品詞', question: 'Ms. Tanaka gave a very _______ presentation at the annual conference.', options: ['impress', 'impressive', 'impressively', 'impression'], answer: 1, explanation: '空欄の後ろに名詞 presentation があるため、名詞を修飾する形容詞 impressive（印象的な）が入ります。', translation: '田中さんは年次会議で非常に印象的なプレゼンテーションを行いました。' },
+      { id: 'g600_02', level: 600, category: '品詞', question: 'The new software allows users to edit documents _______.', options: ['easy', 'ease', 'easily', 'easiness'], answer: 2, explanation: '動詞 edit（編集する）を修飾するため、副詞 easily（簡単に）を選びます。', translation: '新しいソフトウェアを使えば、ユーザーは文書を簡単に編集できます。' },
+      { id: 'g600_03', level: 600, category: '時制・態', question: 'The quarterly financial report _______ by the accounting team yesterday.', options: ['completes', 'completed', 'was completed', 'has completed'], answer: 2, explanation: '主語「報告書」は「完成させられる」側なので受動態。さらに yesterday（昨日）があるため過去受動態 was completed が正解です。', translation: '四半期財務報告書は昨日、経理チームによって完成されました。' },
+      { id: 'g600_04', level: 600, category: '時制・態', question: 'Mr. Chen _______ for Apex Corporation since 2018.', options: ['works', 'worked', 'has worked', 'will work'], answer: 2, explanation: '「since 2018（2018年からずっと）」は現在完了形（継続用法）の目印です。has worked が正解です。', translation: 'チェン氏は2018年からアペックス社で働いています。' },
+      { id: 'g600_05', level: 600, category: '接続詞・前置詞', question: 'The outdoor event was canceled _______ the heavy rain.', options: ['because', 'because of', 'although', 'while'], answer: 1, explanation: '空欄の後ろは名詞句 the heavy rain だけなので前置詞（群）が必要です。because / although / while は接続詞のため不可。', translation: '大雨のため、屋外イベントは中止になりました。' },
+      { id: 'g600_06', level: 600, category: '接続詞・前置詞', question: 'Please submit your application form _______ Friday at 5:00 PM.', options: ['until', 'by', 'during', 'since'], answer: 1, explanation: '「（期限）までに」という動作の完了期限を表すのは by です。until は「〜までずっと（状態の継続）」を表します。', translation: '金曜日の午後5時までに申込書を提出してください。' },
+      { id: 'g600_07', level: 600, category: '関係詞・代名詞', question: 'Employees must bring _______ own laptops to the training session.', options: ['they', 'them', 'their', 'theirs'], answer: 2, explanation: '後ろに own laptops（名詞句）があるため、所有格の their を入れます。', translation: '従業員は研修セッションに各自のノートパソコンを持参しなければなりません。' },
+      { id: 'g600_08', level: 600, category: '関係詞・代名詞', question: 'The technician _______ repaired the copy machine will return tomorrow.', options: ['who', 'which', 'what', 'whose'], answer: 0, explanation: '先行詞が「人（The technician）」で、空欄の後ろに動詞 repaired があるため、主格の関係代名詞 who が正解です。', translation: 'コピー機を修理した技術者は明日また戻ってきます。' },
+      { id: 'g600_09', level: 600, category: '不定詞・動名詞・分詞', question: 'We are looking forward to _______ with your team next month.', options: ['work', 'worked', 'working', 'works'], answer: 2, explanation: 'look forward to の to は前置詞なので、後ろには動名詞（-ing形）の working が来ます。', translation: '来月、貴社チームと一緒にお仕事できることを楽しみにしております。' },
+      { id: 'g600_10', level: 600, category: '不定詞・動名詞・分詞', question: 'The manager decided _______ the launch of the new product.', options: ['postpone', 'to postpone', 'postponing', 'postponed'], answer: 1, explanation: '動詞 decide は目的語に to不定詞をとります（decide to do：〜することを決める）。', translation: 'マネージャーは新製品の発売を延期することを決定しました。' },
+      { id: 'g600_11', level: 600, category: '仮定法・比較・語法', question: 'This new printer is much _______ than our previous model.', options: ['fast', 'faster', 'fastest', 'fastly'], answer: 1, explanation: '後ろに than があるため比較級 faster を選びます。much は比較級を強める副詞です。', translation: 'この新しいプリンターは以前のモデルよりずっと速いです。' },
+      { id: 'g600_12', level: 600, category: '仮定法・比較・語法', question: 'The hotel offers complimentary breakfast _______ all registered guests.', options: ['for', 'to', 'with', 'at'], answer: 1, explanation: 'offer A to B（BにAを提供する）の語法です。', translation: 'そのホテルはすべての宿泊客に無料の朝食を提供しています。' },
+      { id: 'g730_01', level: 730, category: '品詞', question: 'The board of directors expressed their _______ with the annual sales figures.', options: ['satisfy', 'satisfied', 'satisfactory', 'satisfaction'], answer: 3, explanation: '所有格 their の後ろには名詞が必要です。satisfaction（満足）が正解です。', translation: '取締役会は年間売上高に対する満足感を表明しました。' },
+      { id: 'g730_02', level: 730, category: '品詞', question: 'Our customer service representatives are trained to respond _______ to inquiries.', options: ['prompt', 'promptly', 'promptness', 'prompted'], answer: 1, explanation: '自動詞 respond（応答する）を修飾する副詞 promptly（迅速に）が入ります。', translation: '当社のカスタマーサービス担当者は問い合わせに迅速に対応するよう訓練されています。' },
+      { id: 'g730_03', level: 730, category: '時制・態', question: 'By the time the CEO arrives, the conference room _______ prepared.', options: ['is', 'was', 'will have been', 'has been'], answer: 2, explanation: 'By the time + 現在形 は未来完了形の目印。受動態なので will have been が正解。', translation: 'CEOが到着する頃には、会議室の準備が整っているでしょう。' },
+      { id: 'g730_04', level: 730, category: '時制・態', question: 'If the shipment _______ before noon, we can process the orders today.', options: ['arrives', 'will arrive', 'arrived', 'had arrived'], answer: 0, explanation: '時・条件を表す副詞節（If節）の中では、未来のことでも現在形を使います。', translation: '荷物が正午前に到着すれば、今日中に注文を処理できます。' },
+      { id: 'g730_05', level: 730, category: '接続詞・前置詞', question: '_______ the high cost of raw materials, the company maintained its profit margin.', options: ['Although', 'Despite', 'Even though', 'Whereas'], answer: 1, explanation: '後ろが名詞句なので前置詞 Despite（〜にもかかわらず）を選びます。', translation: '原材料費が高いにもかかわらず、同社は利益率を維持しました。' },
+      { id: 'g730_06', level: 730, category: '接続詞・前置詞', question: 'Please keep your receipt _______ you need to exchange the item later.', options: ['in case', 'in spite of', 'due to', 'as long as'], answer: 0, explanation: 'in case + S + V で「〜する場合に備えて」という意味の接続詞句になります。', translation: '後で商品を交換する必要がある場合に備えて、領収書を保管しておいてください。' },
+      { id: 'g730_07', level: 730, category: '関係詞・代名詞', question: 'The candidate _______ resume stood out most was invited for a second interview.', options: ['who', 'whom', 'whose', 'which'], answer: 2, explanation: '「その候補者の履歴書」という所有関係を表すため、所有格の関係代名詞 whose が正解です。', translation: '履歴書が最も際立っていた候補者が二次面接に招かれました。' },
+      { id: 'g730_08', level: 730, category: '関係詞・代名詞', question: 'Ms. Park completed the complex audit report entirely by _______.', options: ['her', 'hers', 'herself', 'she'], answer: 2, explanation: 'by oneself で「独力で・一人で」という頻出表現です。', translation: 'パクさんは複雑な監査報告書を完全に独力で仕上げました。' },
+      { id: 'g730_09', level: 730, category: '不定詞・動名詞・分詞', question: 'All passengers _______ to London should proceed to Gate 14.', options: ['travel', 'traveling', 'traveled', 'to travel'], answer: 1, explanation: '名詞 All passengers を後ろから修飾する現在分詞 traveling が正解。', translation: 'ロンドンへ向かうすべての乗客は14番ゲートへお進みください。' },
+      { id: 'g730_10', level: 730, category: '不定詞・動名詞・分詞', question: 'Please review the _______ document and let me know if any edits are needed.', options: ['attach', 'attaching', 'attached', 'attachment'], answer: 2, explanation: '「添付された文書」という受動の意味なので過去分詞 attached が正解です。', translation: '添付の文書をご確認いただき、修正が必要な場合はお知らせください。' },
+      { id: 'g730_11', level: 730, category: '仮定法・比較・語法', question: 'The new branch office is _______ located near the central train station.', options: ['convenient', 'conveniently', 'convenience', 'more convenient'], answer: 1, explanation: '過去分詞 located を修飾するため副詞 conveniently（便利な場所に）を選びます。', translation: '新しい支店は中央駅の近くの便利な場所に位置しています。' },
+      { id: 'g730_12', level: 730, category: '仮定法・比較・語法', question: 'Not only the manager _______ the staff members attended the seminar.', options: ['and', 'or', 'but also', 'as well'], answer: 2, explanation: 'not only A but also B（AだけでなくBも）の相関接続詞です。', translation: 'マネージャーだけでなくスタッフもそのセミナーに出席しました。' },
+      { id: 'g860_01', level: 860, category: '品詞', question: 'The laboratory must remain _______ sterile to prevent contamination.', options: ['complete', 'completed', 'completely', 'completion'], answer: 2, explanation: '形容詞 sterile を修飾するため副詞 completely（完全に）が入ります。', translation: '汚染を防ぐため、実験室は完全に無菌状態を保たなければなりません。' },
+      { id: 'g860_02', level: 860, category: '品詞', question: 'We need a more _______ method for tracking regional inventory levels.', options: ['rely', 'reliable', 'reliably', 'reliability'], answer: 1, explanation: 'a more + [形容詞] + method の形を作るため形容詞 reliable が正解。', translation: '地域の在庫水準を追跡するための、より信頼性の高い方法が必要です。' },
+      { id: 'g860_03', level: 860, category: '時制・態', question: 'The committee recommended that the proposal _______ revised before the vote.', options: ['is', 'was', 'be', 'being'], answer: 2, explanation: 'recommend + that節内は動詞の原形（仮定法現在）。受動態なので be が正解。', translation: '委員会は投票前に提案書を修正するよう勧告しました。' },
+      { id: 'g860_04', level: 860, category: '時制・態', question: 'The downtown bridge _______ for structural repairs throughout next week.', options: ['will close', 'will be closed', 'has closed', 'is closing to'], answer: 1, explanation: '橋は「閉鎖される」側で未来を表すため will be closed が正解です。', translation: 'ダウンタウンの橋は構造修理のため来週いっぱい閉鎖されます。' },
+      { id: 'g860_05', level: 860, category: '接続詞・前置詞', question: '_______ you have any questions about the contract, please contact our legal team.', options: ['Should', 'Would', 'Could', 'Might'], answer: 0, explanation: 'If you should have... の倒置形 Should you have...（万が一〜があれば）。', translation: '契約についてご質問がある場合は、法務チームまでご連絡ください。' },
+      { id: 'g860_06', level: 860, category: '接続詞・前置詞', question: 'Sales in Europe rose sharply, _______ revenue in North America remained flat.', options: ['despite', 'whereas', 'therefore', 'moreover'], answer: 1, explanation: '2つの節（S+V）を対比してつなぐ接続詞 whereas（〜である一方）が正解。', translation: 'ヨーロッパでの売上が急増した一方、北米の収益は横ばいでした。' },
+      { id: 'g860_07', level: 860, category: '関係詞・代名詞', question: 'The new policy applies to all full-time staff, many of _______ work remotely.', options: ['who', 'whom', 'which', 'them'], answer: 1, explanation: '前置詞 of の目的語かつ先行詞が人（staff）なので関係代名詞 whom が正解。', translation: '新方針は全正社員に適用され、その多くがリモートワークをしています。' },
+      { id: 'g860_08', level: 860, category: '関係詞・代名詞', question: 'The performance of the new server is far superior to _______ of the old one.', options: ['it', 'this', 'that', 'those'], answer: 2, explanation: '比較対象の単数名詞 the performance を受ける指示代名詞 that が入ります。', translation: '新しいサーバーの性能は古いサーバーの性能よりはるかに優れています。' },
+      { id: 'g860_09', level: 860, category: '不定詞・動名詞・分詞', question: '_______ thoroughly by the auditors, the financial statements were approved.', options: ['Review', 'Reviewing', 'Reviewed', 'Having reviewed'], answer: 2, explanation: '財務諸表は「精査される」側なので過去分詞の分詞構文 Reviewed が正解。', translation: '監査人によって徹底的に精査された後、財務諸表は承認されました。' },
+      { id: 'g860_10', level: 860, category: '不定詞・動名詞・分詞', question: 'The company avoided _______ any confidential data during the system migration.', options: ['lose', 'to lose', 'losing', 'lost'], answer: 2, explanation: 'avoid は動名詞（-ing）のみを目的語にとります。', translation: '同社はシステム移行中に機密データを失うことを回避しました。' },
+      { id: 'g860_11', level: 860, category: '仮定法・比較・語法', question: 'Had we received the parts earlier, we _______ the order on schedule.', options: ['would complete', 'would have completed', 'will complete', 'completed'], answer: 1, explanation: '仮定法過去完了の倒置。主節は would have + 過去分詞 となります。', translation: '部品をもっと早く受け取っていれば、予定通り注文を完了できていたでしょう。' },
+      { id: 'g860_12', level: 860, category: '仮定法・比較・語法', question: 'The more efficiently we manage our workflow, the _______ our operating costs will be.', options: ['low', 'lower', 'lowest', 'lowering'], answer: 1, explanation: 'The + 比較級..., the + 比較級... の構文。lower が正解。', translation: '業務フローを効率的に管理すればするほど、運営コストは低くなります。' },
+      { id: 'g990_01', level: 990, category: '品詞', question: 'The consultant offered a _______ realistic assessment of the merger’s risks.', options: ['refresh', 'refreshed', 'refreshing', 'refreshingly'], answer: 3, explanation: '形容詞 realistic を修飾するため副詞 refreshingly が入ります。', translation: 'コンサルタントは合併のリスクについて驚くほど現実的な評価を示しました。' },
+      { id: 'g990_02', level: 990, category: '品詞', question: 'Such _______ to strict safety protocols has earned the plant numerous awards.', options: ['adhere', 'adherent', 'adherence', 'adhering'], answer: 2, explanation: 'adherence to 〜（〜の遵守）の名詞形が入ります。', translation: '厳格な安全手順のそのような遵守により、その工場は数々の賞を獲得しました。' },
+      { id: 'g990_03', level: 990, category: '時制・態', question: 'Not until the final audit was concluded _______ the extent of the discrepancy.', options: ['management realized', 'did management realize', 'realized management', 'has management realized'], answer: 1, explanation: '否定語句 Not until... が文頭に出る倒置構文。did management realize が正解。', translation: '最終監査が終了して初めて、経営陣は不一致の大きさに気づきました。' },
+      { id: 'g990_04', level: 990, category: '時制・態', question: 'It is imperative that every department head _______ a contingency plan by Monday.', options: ['submits', 'submitted', 'submit', 'will submit'], answer: 2, explanation: 'It is imperative that S + 動詞原形（仮定法現在）。', translation: 'すべての部門長が月曜日までに緊急時対応計画を提出することが不可欠です。' },
+      { id: 'g990_05', level: 990, category: '接続詞・前置詞', question: '_______ the initial skepticism, the subscription model proved highly profitable.', options: ['Notwithstanding', 'Nevertheless', 'Albeit', 'Provided that'], answer: 0, explanation: '後ろが名詞句なので前置詞 Notwithstanding（〜にもかかわらず）。', translation: '当初の懐疑的な見方にもかかわらず、サブスクリプションモデルは高い収益性を証明しました。' },
+      { id: 'g990_06', level: 990, category: '接続詞・前置詞', question: 'The revised schedule is ambitious, _______ achievable with additional staffing.', options: ['despite', 'albeit', 'whereas', 'unless'], answer: 1, explanation: 'albeit は後ろに形容詞句などを直接置ける特殊な接続詞です。', translation: '修正されたスケジュールは野心的だが、人員を追加すれば達成可能です。' },
+      { id: 'g990_07', level: 990, category: '関係詞・代名詞', question: 'The CEO praised the team’s dedication, without _______ the launch would have failed.', options: ['that', 'what', 'which', 'whom'], answer: 2, explanation: '前置詞 without の直後かつ先行詞がモノ・コトなので which。', translation: 'CEOはチームの献身を称賛した。それがなければ発売は失敗していたでしょう。' },
+      { id: 'g990_08', level: 990, category: '関係詞・代名詞', question: '_______ submits the most innovative proposal will receive the annual grant.', options: ['Who', 'Whomever', 'Whoever', 'Whatever'], answer: 2, explanation: '名詞節を導き主語にもなる複合関係代名詞 Whoever が正解。', translation: '最も革新的な提案書を提出した人が、年次助成金を受け取ります。' },
+      { id: 'g990_09', level: 990, category: '不定詞・動名詞・分詞', question: 'With raw material prices _______ steadily, manufacturers are forced to raise retail prices.', options: ['rise', 'rising', 'risen', 'to rise'], answer: 1, explanation: '付帯状況 with + O + C。能動・進行なので現在分詞 rising。', translation: '原材料価格が着実に上昇する中、メーカーは小売価格の引き上げを余儀なくされています。' },
+      { id: 'g990_10', level: 990, category: '不定詞・動名詞・分詞', question: 'The spokesperson declined to comment, _______ that negotiations were still ongoing.', options: ['cite', 'cited', 'citing', 'to cite'], answer: 2, explanation: '付帯状況の分詞構文。主語が能動的に挙げるので citing。', translation: '広報担当者は、交渉がまだ継続中であることを理由に挙げてコメントを控えました。' },
+      { id: 'g990_11', level: 990, category: '仮定法・比較・語法', question: '_______ for the swift intervention of the IT team, the server outage would have lasted hours.', options: ['Were it not', 'Had it not been', 'If it is not', 'Should it not be'], answer: 1, explanation: '仮定法過去完了倒置 Had it not been for... が正解。', translation: 'ITチームの迅速な対応がなければ、サーバー障害は何時間も続いていたでしょう。' },
+      { id: 'g990_12', level: 990, category: '仮定法・比較・語法', question: 'The newly hired analyst is widely regarded _______ one of the sharpest minds in the sector.', options: ['to be', 'as', 'for', 'like'], answer: 1, explanation: 'regard A as B（AをBとみなす）の受動態 be regarded as B。', translation: '新しく採用されたアナリストは、業界で最も鋭い頭脳の一人と広くみなされています。' }
+    ];
+
+    // =========================================================================
+    // 二重永続化エンジン（localStorage + IndexedDB）
+    // =========================================================================
+    const STORAGE_KEY = 'toeic_master_pro_state_v1';
+    const IDB_NAME = 'ToeicMasterProDB';
+    const IDB_STORE = 'appState';
+
+    function openIDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error('IndexedDB not supported'));
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function saveToIDB(obj) {
+      try {
+        const db = await openIDB();
+        return new Promise((resolve) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(obj, STORAGE_KEY);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        });
+      } catch { return false; }
+    }
+    async function loadFromIDB() {
+      try {
+        const db = await openIDB();
+        return new Promise((resolve) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get(STORAGE_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch { return null; }
+    }
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function getDefaultState() {
+      return { targetScore: 730, vocabStatus: {}, grammarStatus: {}, todayCount: 0, lastStudyDate: null, streak: 0, updatedAt: 0 };
+    }
+    let userState = getDefaultState();
+
+    function normalizeState(parsed) {
+      const merged = { ...getDefaultState(), ...(parsed || {}) };
+      if (merged.lastStudyDate && merged.lastStudyDate !== getTodayStr()) merged.todayCount = 0;
+      return merged;
+    }
+    function loadFromLS() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch { return null; }
+    }
+    function setSaveBadge(ok) {
+      const el = document.getElementById('save-badge');
+      if (!el) return;
+      el.textContent = ok ? '保存済' : '制限中';
+      el.className = ok
+        ? 'text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-lg'
+        : 'text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-1 rounded-lg';
+    }
+    function saveState() {
+      userState.updatedAt = Date.now();
+      let lsOk = false;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(userState));
+        lsOk = true;
+      } catch {}
+      saveToIDB(userState).then((idbOk) => setSaveBadge(lsOk || idbOk));
+    }
+    async function initStorageAndLoad() {
+      const lsData = loadFromLS();
+      const idbData = await loadFromIDB();
+      let chosen = null;
+      if (lsData && idbData) chosen = (idbData.updatedAt || 0) >= (lsData.updatedAt || 0) ? idbData : lsData;
+      else chosen = idbData || lsData;
+      userState = normalizeState(chosen);
+      if (chosen) saveState();
+    }
+    function recordActivity() {
+      const today = getTodayStr();
+      if (userState.lastStudyDate !== today) {
+        if (userState.lastStudyDate) {
+          const prev = new Date(userState.lastStudyDate);
+          const curr = new Date(today);
+          const diffDays = Math.round((curr - prev) / 86400000);
+          userState.streak = diffDays === 1 ? (userState.streak + 1) : 1;
+        } else userState.streak = 1;
+        userState.lastStudyDate = today;
+        userState.todayCount = 1;
+      } else userState.todayCount += 1;
+      saveState();
+    }
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveState(); });
+    window.addEventListener('pagehide', () => saveState());
+
+    const ui = {
+      activeTab: 'home', vocabLevel: 600, vocabFilter: 'all', vocabMode: 'flashcard', vocabIndex: 0, vocabFlipped: false,
+      vocabSearch: '', vocabExpandedId: null, vocabWeakOnly: false, vQuizTimerOn: true, vQuizList: [], vQuizIdx: 0,
+      vQuizCombo: 0, vQuizScore: 0, vQuizAnswered: false, vQuizSelected: null, vQuizOptions: [], vQuizTimeLeft: 100, vQuizTimerId: null,
+      grammarLevel: 600, grammarCategory: '全分野', grammarSubMode: 'quiz', grammarWeakOnly: false, gQuizList: [], gQuizIdx: 0, gQuizAnswered: false, gQuizSelected: null
+    };
+
+    function speakWord(text, e) {
+      if (e) e.stopPropagation();
+      try {
+        if (!('speechSynthesis' in window)) return showToast('音声読み上げに非対応です');
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'en-US'; u.rate = 0.92;
+        window.speechSynthesis.speak(u);
+      } catch { showToast('音声再生に失敗しました'); }
+    }
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-2');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.classList.remove('opacity-100', 'translate-y-0'); el.classList.add('opacity-0', 'translate-y-2'); }, 2200);
+    }
+    function openModal(html) {
+      document.getElementById('modal-box').innerHTML = html;
+      const o = document.getElementById('modal-overlay');
+      o.classList.remove('hidden'); o.classList.add('flex');
+    }
+    function closeModal() {
+      const o = document.getElementById('modal-overlay');
+      o.classList.add('hidden'); o.classList.remove('flex');
+    }
+    function openInstallModal() {
+      openModal(`
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-extrabold text-slate-900">PWAとしてホーム画面に追加</h3>
+          <button onclick="closeModal()" class="p-1 text-slate-400">✕</button>
+        </div>
+        <p class="text-xs text-slate-600 leading-relaxed mb-3">Safariのアドレスバーなし・全画面のアプリとして起動し、オフライン＆履歴永続保存で学習できます。</p>
+        <div class="space-y-2.5 text-xs">
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200"><div class="font-bold text-slate-800 mb-1">iPhone (Safari)</div><p class="text-slate-600">下部の「共有（□に↑）」→「ホーム画面に追加」をタップ</p></div>
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200"><div class="font-bold text-slate-800 mb-1">Android (Chrome)</div><p class="text-slate-600">右上の「︙」→「アプリをインストール」または「ホーム画面に追加」</p></div>
+        </div>
+        <button onclick="closeModal()" class="mt-4 w-full py-2.5 bg-indigo-600 text-white text-xs font-bold rounded-xl">閉じる</button>
+      `);
+    }
+    function getLevelStats(level) {
+      const vList = VOCAB_DATA.filter(v => v.level === level);
+      const vMastered = vList.filter(v => userState.vocabStatus[v.id] === 'mastered').length;
+      const gList = GRAMMAR_DATA.filter(g => g.level === level);
+      const gMastered = gList.filter(g => { const st = userState.grammarStatus[g.id]; return st && st.correct > 0 && !st.weak; }).length;
+      return { vTotal: vList.length, vMastered, vPct: vList.length ? Math.round((vMastered / vList.length) * 100) : 0, gTotal: gList.length, gMastered, gPct: gList.length ? Math.round((gMastered / gList.length) * 100) : 0 };
+    }
+    function getOverallStats() {
+      const vMastered = Object.values(userState.vocabStatus).filter(s => s === 'mastered').length;
+      const vWeak = Object.values(userState.vocabStatus).filter(s => s === 'weak').length;
+      let gAttempts = 0, gCorrect = 0, gWeak = 0;
+      Object.values(userState.grammarStatus).forEach(st => { gAttempts += st.attempts || 0; gCorrect += st.correct || 0; if (st.weak) gWeak++; });
+      return { vMastered, vWeak, gAttempts, gCorrect, gWeak, gAccuracy: gAttempts > 0 ? Math.round((gCorrect / gAttempts) * 100) : 0 };
+    }
+    function clearQuizTimer() { if (ui.vQuizTimerId) { clearInterval(ui.vQuizTimerId); ui.vQuizTimerId = null; } }
+    function switchTab(tab) { clearQuizTimer(); ui.activeTab = tab; document.getElementById('main-content').scrollTop = 0; render(); }
+    function updateNavUI() {
+      ['home', 'vocab', 'grammar', 'review'].forEach(t => {
+        const btn = document.getElementById(`nav-${t}`);
+        if (t === ui.activeTab) { btn.classList.add('text-indigo-600', 'bg-indigo-50/70'); btn.classList.remove('text-slate-400'); }
+        else { btn.classList.remove('text-indigo-600', 'bg-indigo-50/70'); btn.classList.add('text-slate-400'); }
+      });
+      document.getElementById('header-subtitle').textContent = `目標スコア: ${userState.targetScore}点`;
+    }
+    function render() {
+      updateNavUI();
+      const c = document.getElementById('main-content');
+      if (ui.activeTab === 'home') c.innerHTML = renderHome();
+      else if (ui.activeTab === 'vocab') c.innerHTML = renderVocab();
+      else if (ui.activeTab === 'grammar') c.innerHTML = renderGrammar();
+      else c.innerHTML = renderReview();
+    }
+    function setTargetScore(score) { userState.targetScore = score; saveState(); showToast(`目標スコアを ${score}点 に設定しました`); render(); }
+    function jumpToVocab(level, weakOnly = false) { ui.vocabLevel = level; ui.vocabWeakOnly = weakOnly; ui.vocabFilter = weakOnly ? 'weak' : 'all'; ui.vocabMode = 'flashcard'; ui.vocabIndex = 0; ui.vocabFlipped = false; switchTab('vocab'); }
+    function jumpToGrammar(level, weakOnly = false) { ui.grammarLevel = level; ui.grammarCategory = '全分野'; ui.grammarWeakOnly = weakOnly; ui.grammarSubMode = 'quiz'; initGrammarQuiz(); switchTab('grammar'); }
+
+    function renderHome() {
+      const stats = getOverallStats();
+      const totalWeak = stats.vWeak + stats.gWeak;
+      return `
+        <div class="space-y-4 fade-in pb-4">
+          <div class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-blue-700 rounded-2xl p-4 text-white shadow-md">
+            <div class="flex items-center justify-between mb-3">
+              <div><p class="text-[11px] font-semibold text-indigo-200">TARGET SCORE</p><h2 class="text-lg font-extrabold">目標スコアを設定</h2></div>
+              <div class="bg-white/15 px-3 py-1 rounded-full text-xs font-bold">連続 ${userState.streak}日 🔥</div>
+            </div>
+            <div class="grid grid-cols-4 gap-2">
+              ${LEVELS.map(lv => `<button onclick="setTargetScore(${lv})" class="py-2 rounded-xl text-xs font-extrabold transition ${userState.targetScore === lv ? 'bg-white text-indigo-700 shadow-sm' : 'bg-white/15 text-white'}">${lv}点</button>`).join('')}
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80"><p class="text-[11px] font-bold text-slate-400">習得済み単語</p><div class="flex items-baseline gap-1 mt-1"><span class="text-2xl font-extrabold text-slate-900">${stats.vMastered}</span><span class="text-xs text-slate-400">/ ${VOCAB_DATA.length}語</span></div></div>
+            <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80"><p class="text-[11px] font-bold text-slate-400">文法正答率</p><div class="flex items-baseline gap-1 mt-1"><span class="text-2xl font-extrabold text-indigo-600">${stats.gAccuracy}%</span><span class="text-xs text-slate-400">(${stats.gCorrect}/${stats.gAttempts})</span></div></div>
+            <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80"><p class="text-[11px] font-bold text-slate-400">今日の学習数</p><div class="flex items-baseline gap-1 mt-1"><span class="text-2xl font-extrabold text-emerald-600">${userState.todayCount}</span><span class="text-xs text-slate-400">回</span></div></div>
+            <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80"><p class="text-[11px] font-bold text-slate-400">要復習（苦手）</p><div class="flex items-baseline gap-1 mt-1"><span class="text-2xl font-extrabold text-rose-500">${totalWeak}</span><span class="text-xs text-slate-400">問</span></div></div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <button onclick="jumpToVocab(${userState.targetScore}, false)" class="bg-white border border-indigo-200 rounded-2xl p-3.5 text-left"><div class="text-xs font-extrabold text-slate-900">今日の単語学習</div><div class="text-[11px] text-slate-500 mt-0.5">${userState.targetScore}点レベルを開始</div></button>
+            <button onclick="switchTab('review')" class="bg-white border border-rose-200 rounded-2xl p-3.5 text-left"><div class="text-xs font-extrabold text-slate-900">苦手問題に挑戦</div><div class="text-[11px] text-slate-500 mt-0.5">${totalWeak > 0 ? `要復習 ${totalWeak}問を特訓` : '弱点ゼロをキープ！'}</div></button>
+          </div>
+          <div class="space-y-3">
+            ${LEVELS.map(lv => {
+              const m = LEVEL_META[lv]; const st = getLevelStats(lv); const isT = userState.targetScore === lv;
+              return `<div class="bg-white rounded-2xl p-4 border ${isT ? 'border-indigo-400 ring-2 ring-indigo-100' : 'border-slate-200/80'}">
+                <div class="flex items-center justify-between mb-2"><div class="flex items-center gap-2"><span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold ${m.badge}">${m.label}</span><span class="text-xs font-bold text-slate-700">${m.title}</span></div>${isT ? '<span class="text-[10px] font-extrabold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">目標</span>' : ''}</div>
+                <div class="mb-2"><div class="flex justify-between text-[11px] font-bold mb-1"><span class="text-slate-500">英単語 (${st.vMastered}/${st.vTotal})</span><span class="${m.text}">${st.vPct}%</span></div><div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full ${m.bar}" style="width:${st.vPct}%"></div></div></div>
+                <div class="mb-3"><div class="flex justify-between text-[11px] font-bold mb-1"><span class="text-slate-500">英文法 (${st.gMastered}/${st.gTotal})</span><span class="${m.text}">${st.gPct}%</span></div><div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full ${m.bar} opacity-80" style="width:${st.gPct}%"></div></div></div>
+                <div class="grid grid-cols-2 gap-2"><button onclick="jumpToVocab(${lv}, false)" class="py-2 rounded-xl text-xs font-bold ${m.bg} ${m.text}">単語を学ぶ</button><button onclick="jumpToGrammar(${lv}, false)" class="py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">文法を解く</button></div>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+    }
+
+    function getFilteredVocab() {
+      let list = ui.vocabWeakOnly ? VOCAB_DATA.filter(v => userState.vocabStatus[v.id] === 'weak') : VOCAB_DATA.filter(v => v.level === ui.vocabLevel);
+      if (!ui.vocabWeakOnly) {
+        if (ui.vocabFilter === 'unlearned') list = list.filter(v => !userState.vocabStatus[v.id]);
+        else if (ui.vocabFilter === 'weak') list = list.filter(v => userState.vocabStatus[v.id] === 'weak');
+        else if (ui.vocabFilter === 'mastered') list = list.filter(v => userState.vocabStatus[v.id] === 'mastered');
+      }
+      if (ui.vocabMode === 'list' && ui.vocabSearch.trim()) {
+        const q = ui.vocabSearch.trim().toLowerCase();
+        list = list.filter(v => v.word.toLowerCase().includes(q) || v.meaning.includes(q));
+      }
+      return list;
+    }
+    function setVocabLevel(lv) { clearQuizTimer(); ui.vocabWeakOnly = false; ui.vocabLevel = lv; ui.vocabIndex = 0; ui.vocabFlipped = false; if (ui.vocabMode === 'quiz') initVocabQuiz(); render(); }
+    function setVocabFilter(f) { clearQuizTimer(); ui.vocabWeakOnly = false; ui.vocabFilter = f; ui.vocabIndex = 0; ui.vocabFlipped = false; if (ui.vocabMode === 'quiz') initVocabQuiz(); render(); }
+    function setVocabMode(mode) { clearQuizTimer(); ui.vocabMode = mode; ui.vocabIndex = 0; ui.vocabFlipped = false; if (mode === 'quiz') initVocabQuiz(); render(); }
+    function toggleFlipCard() { ui.vocabFlipped = !ui.vocabFlipped; const el = document.getElementById('flashcard-inner'); if (el) el.classList.toggle('is-flipped', ui.vocabFlipped); }
+    function markVocab(id, status) {
+      userState.vocabStatus[id] = status; recordActivity();
+      const list = getFilteredVocab(); ui.vocabFlipped = false;
+      if (list.length > 0) { if (ui.vocabIndex >= list.length) ui.vocabIndex = 0; else if (ui.vocabFilter === 'all' && !ui.vocabWeakOnly) ui.vocabIndex = (ui.vocabIndex + 1) % list.length; }
+      else ui.vocabIndex = 0;
+      showToast(status === 'mastered' ? '習得済みにしました！' : '要復習リストに追加しました'); render();
+    }
+    function toggleVocabStatusList(id, e) { if (e) e.stopPropagation(); userState.vocabStatus[id] = userState.vocabStatus[id] === 'mastered' ? 'weak' : 'mastered'; recordActivity(); render(); }
+    function moveVocabCard(delta) { const list = getFilteredVocab(); if (!list.length) return; ui.vocabIndex = (ui.vocabIndex + delta + list.length) % list.length; ui.vocabFlipped = false; render(); }
+    function initVocabQuiz() { clearQuizTimer(); ui.vQuizList = [...getFilteredVocab()].sort(() => Math.random() - 0.5); ui.vQuizIdx = 0; ui.vQuizCombo = 0; ui.vQuizScore = 0; setupVocabQuizQuestion(); }
+    function setupVocabQuizQuestion() {
+      clearQuizTimer(); ui.vQuizAnswered = false; ui.vQuizSelected = null; ui.vQuizTimeLeft = 100;
+      if (!ui.vQuizList.length || ui.vQuizIdx >= ui.vQuizList.length) return;
+      const cur = ui.vQuizList[ui.vQuizIdx];
+      const others = VOCAB_DATA.filter(v => v.id !== cur.id).sort(() => Math.random() - 0.5).slice(0, 3);
+      ui.vQuizOptions = [cur, ...others].sort(() => Math.random() - 0.5);
+      if (ui.vQuizTimerOn) {
+        ui.vQuizTimerId = setInterval(() => {
+          ui.vQuizTimeLeft -= 2;
+          const bar = document.getElementById('vquiz-timer-bar');
+          if (bar) bar.style.width = `${Math.max(0, ui.vQuizTimeLeft)}%`;
+          if (ui.vQuizTimeLeft <= 0) { clearQuizTimer(); answerVocabQuiz(-1); }
+        }, 160);
+      }
+    }
+    function toggleVQuizTimer() { ui.vQuizTimerOn = !ui.vQuizTimerOn; if (!ui.vQuizTimerOn) clearQuizTimer(); else if (!ui.vQuizAnswered) setupVocabQuizQuestion(); render(); }
+    function answerVocabQuiz(optIdx) {
+      if (ui.vQuizAnswered) return;
+      clearQuizTimer(); ui.vQuizAnswered = true; ui.vQuizSelected = optIdx;
+      const cur = ui.vQuizList[ui.vQuizIdx];
+      const ok = optIdx >= 0 && ui.vQuizOptions[optIdx].id === cur.id;
+      if (ok) { ui.vQuizCombo++; ui.vQuizScore++; if (userState.vocabStatus[cur.id] !== 'mastered') userState.vocabStatus[cur.id] = 'mastered'; }
+      else { ui.vQuizCombo = 0; userState.vocabStatus[cur.id] = 'weak'; }
+      recordActivity(); render();
+    }
+    function nextVocabQuiz() { ui.vQuizIdx++; if (ui.vQuizIdx < ui.vQuizList.length) setupVocabQuizQuestion(); render(); }
+
+    function renderVocab() {
+      const list = getFilteredVocab();
+      return `<div class="space-y-3.5 fade-in pb-4">
+        ${ui.vocabWeakOnly ? `<div class="bg-rose-50 border border-rose-200 rounded-2xl px-3.5 py-2.5 flex items-center justify-between"><div class="text-xs font-extrabold text-rose-700">🔥 苦手単語 集中特訓</div><button onclick="ui.vocabWeakOnly=false; render();" class="text-[11px] font-bold text-rose-600 underline">解除</button></div>` : `<div class="grid grid-cols-4 gap-1.5 bg-slate-200/70 p-1 rounded-2xl">${LEVELS.map(lv => `<button onclick="setVocabLevel(${lv})" class="py-2 rounded-xl text-xs font-extrabold ${ui.vocabLevel === lv ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}">${lv}点</button>`).join('')}</div>`}
+        <div class="grid grid-cols-3 gap-1.5">
+          <button onclick="setVocabMode('flashcard')" class="py-2 rounded-xl text-xs font-bold border ${ui.vocabMode === 'flashcard' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'}">カード暗記</button>
+          <button onclick="setVocabMode('quiz')" class="py-2 rounded-xl text-xs font-bold border ${ui.vocabMode === 'quiz' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'}">4択クイズ</button>
+          <button onclick="setVocabMode('list')" class="py-2 rounded-xl text-xs font-bold border ${ui.vocabMode === 'list' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'}">単語一覧</button>
+        </div>
+        ${!ui.vocabWeakOnly ? `<div class="flex gap-1.5 overflow-x-auto no-scrollbar">${[{key:'all',label:'すべて'},{key:'unlearned',label:'未習得'},{key:'weak',label:'要復習'},{key:'mastered',label:'習得済'}].map(f => `<button onclick="setVocabFilter('${f.key}')" class="px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap ${ui.vocabFilter === f.key ? 'bg-slate-800 text-white' : 'bg-white text-slate-500 border border-slate-200'}">${f.label}</button>`).join('')}</div>` : ''}
+        ${ui.vocabMode === 'flashcard' ? renderVocabFlashcard(list) : ''}
+        ${ui.vocabMode === 'quiz' ? renderVocabQuiz() : ''}
+        ${ui.vocabMode === 'list' ? renderVocabList(list) : ''}
+      </div>`;
+    }
+    function renderVocabFlashcard(list) {
+      if (!list.length) return `<div class="bg-white rounded-2xl p-8 text-center border border-slate-200"><p class="text-sm font-extrabold text-slate-800">該当する単語はありません</p><button onclick="setVocabFilter('all')" class="mt-4 px-4 py-2 bg-indigo-600 text-white text-xs font-bold rounded-xl">すべて表示</button></div>`;
+      if (ui.vocabIndex >= list.length) ui.vocabIndex = 0;
+      const item = list[ui.vocabIndex]; const m = LEVEL_META[item.level]; const st = userState.vocabStatus[item.id];
+      return `<div class="space-y-3">
+        <div class="flex items-center justify-between px-1"><span class="text-xs font-bold text-slate-500">${ui.vocabIndex + 1} / ${list.length} 語</span><div class="flex items-center gap-1.5">${st === 'mastered' ? '<span class="text-[10px] font-bold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">習得済</span>' : ''}${st === 'weak' ? '<span class="text-[10px] font-bold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">要復習</span>' : ''}<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${m.badge}">${m.label}</span></div></div>
+        <div class="perspective-1000 cursor-pointer" onclick="toggleFlipCard()">
+          <div id="flashcard-inner" class="flip-card-inner min-h-[300px] ${ui.vocabFlipped ? 'is-flipped' : ''}">
+            <div class="flip-card-face absolute inset-0 bg-white rounded-3xl p-6 border border-slate-200 flex flex-col items-center justify-center text-center">
+              <span class="text-[11px] font-bold text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full mb-3">${item.pos}</span>
+              <h2 class="text-3xl font-extrabold text-slate-900 mb-1.5">${item.word}</h2>
+              <p class="text-sm text-slate-400 mb-5">${item.phonetic}</p>
+              <button onclick="speakWord('${item.word}', event)" class="px-4 py-2 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">🔊 発音を聞く</button>
+              <p class="text-[11px] font-semibold text-slate-400 mt-6">タップして意味・例文を見る</p>
+            </div>
+            <div class="flip-card-face flip-card-back absolute inset-0 bg-white rounded-3xl p-5 border-2 border-indigo-200 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2"><span class="text-lg font-extrabold text-slate-900">${item.word}</span><button onclick="speakWord('${item.exEn.replace(/'/g, "\\'")}', event)" class="text-[11px] font-bold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg">例文 🔊</button></div>
+                <div class="text-base font-extrabold text-indigo-700 mb-3 pb-2 border-b border-slate-100">${item.meaning}</div>
+                <div class="bg-slate-50 rounded-xl p-3 mb-2.5"><p class="text-xs font-bold text-slate-800">${item.exEn}</p><p class="text-[11px] text-slate-500 mt-1">${item.exJa}</p></div>
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5"><p class="text-[11px] font-bold text-amber-800">💡 ${item.tip}</p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <button onclick="markVocab('${item.id}', 'weak')" class="py-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-extrabold">まだ（要復習）</button>
+          <button onclick="markVocab('${item.id}', 'mastered')" class="py-3.5 rounded-2xl bg-emerald-600 text-white text-xs font-extrabold">覚えた！（習得済）</button>
+        </div>
+        <div class="flex justify-between pt-1">
+          <button onclick="moveVocabCard(-1)" class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-600">← 前の単語</button>
+          <button onclick="moveVocabCard(1)" class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-600">次の単語 →</button>
+        </div>
+      </div>`;
+    }
+    function renderVocabQuiz() {
+      if (!ui.vQuizList.length) return `<div class="bg-white rounded-2xl p-8 text-center border border-slate-200"><p class="text-sm font-extrabold text-slate-800">クイズ対象の単語がありません</p><button onclick="setVocabFilter('all')" class="mt-4 px-4 py-2 bg-indigo-600 text-white text-xs font-bold rounded-xl">すべて表示</button></div>`;
+      if (ui.vQuizIdx >= ui.vQuizList.length) return `<div class="bg-white rounded-3xl p-6 text-center border border-slate-200 space-y-4"><div class="text-4xl">🏆</div><h3 class="text-lg font-extrabold">クイズ完了！</h3><div class="text-3xl font-extrabold text-indigo-600">${ui.vQuizScore} / ${ui.vQuizList.length}</div><button onclick="initVocabQuiz(); render();" class="w-full py-3 bg-indigo-600 text-white text-xs font-extrabold rounded-xl">もう一度挑戦する</button></div>`;
+      const cur = ui.vQuizList[ui.vQuizIdx];
+      return `<div class="space-y-3">
+        <div class="flex items-center justify-between px-1"><span class="text-xs font-bold text-slate-500">第 ${ui.vQuizIdx + 1} / ${ui.vQuizList.length} 問</span><button onclick="toggleVQuizTimer()" class="text-[11px] font-bold px-2.5 py-1 rounded-lg border bg-white">タイマー: ${ui.vQuizTimerOn ? 'ON' : 'OFF'}</button></div>
+        ${ui.vQuizTimerOn ? `<div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden"><div id="vquiz-timer-bar" class="timer-bar h-full bg-indigo-600" style="width:${ui.vQuizTimeLeft}%"></div></div>` : ''}
+        <div class="bg-white rounded-3xl p-6 border border-slate-200 text-center"><h2 class="text-2xl font-extrabold text-slate-900">${cur.word}</h2><p class="text-xs text-slate-400 mt-1">${cur.phonetic}</p><button onclick="speakWord('${cur.word}', event)" class="mt-3 text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-full">🔊 発音</button></div>
+        <div class="space-y-2.5">${ui.vQuizOptions.map((opt, idx) => {
+          let cls = 'bg-white border-slate-200 text-slate-800';
+          if (ui.vQuizAnswered) { if (opt.id === cur.id) cls = 'bg-emerald-50 border-emerald-500 text-emerald-800'; else if (idx === ui.vQuizSelected) cls = 'bg-rose-50 border-rose-500 text-rose-800'; else cls = 'bg-slate-50 border-slate-200 text-slate-400'; }
+          return `<button onclick="answerVocabQuiz(${idx})" ${ui.vQuizAnswered ? 'disabled' : ''} class="w-full text-left p-3.5 rounded-2xl border text-xs font-bold ${cls}">${['A','B','C','D'][idx]}. ${opt.meaning}</button>`;
+        }).join('')}</div>
+        ${ui.vQuizAnswered ? `<div class="bg-slate-900 text-white rounded-2xl p-4 space-y-2"><p class="text-xs font-bold">${cur.exEn}</p><p class="text-[11px] text-slate-400">${cur.exJa}</p><button onclick="nextVocabQuiz()" class="mt-2 w-full py-2.5 bg-indigo-500 text-white text-xs font-extrabold rounded-xl">次の問題へ →</button></div>` : ''}
+      </div>`;
+    }
+    function renderVocabList(list) {
+      return `<div class="space-y-3"><input type="text" value="${ui.vocabSearch}" oninput="ui.vocabSearch=this.value; render();" placeholder="英単語・日本語訳で検索..." class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-medium"><div class="space-y-2">${list.map(item => {
+        const st = userState.vocabStatus[item.id];
+        return `<div onclick="ui.vocabExpandedId = ui.vocabExpandedId === '${item.id}' ? null : '${item.id}'; render();" class="bg-white rounded-2xl p-3.5 border border-slate-200 cursor-pointer"><div class="flex items-center justify-between gap-2"><div class="min-w-0"><div class="font-extrabold text-sm text-slate-900">${item.word} <span class="text-[10px] text-slate-400">${item.pos}</span></div><p class="text-xs text-slate-600 truncate">${item.meaning}</p></div><div class="flex items-center gap-1.5 shrink-0"><button onclick="speakWord('${item.word}', event)" class="p-2 rounded-xl bg-slate-100">🔊</button><button onclick="toggleVocabStatusList('${item.id}', event)" class="px-2.5 py-1.5 rounded-xl text-[10px] font-extrabold ${st === 'mastered' ? 'bg-emerald-100 text-emerald-700' : (st === 'weak' ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-500')}">${st === 'mastered' ? '習得済' : (st === 'weak' ? '要復習' : '未習得')}</button></div></div>${ui.vocabExpandedId === item.id ? `<div class="mt-2 pt-2 border-t border-slate-100 text-xs text-slate-700">${item.exEn}<br><span class="text-slate-500">${item.exJa}</span></div>` : ''}</div>`;
+      }).join('')}</div></div>`;
+    }
+
+    function getFilteredGrammar() {
+      if (ui.grammarWeakOnly) return GRAMMAR_DATA.filter(g => userState.grammarStatus[g.id]?.weak);
+      return GRAMMAR_DATA.filter(g => g.level === ui.grammarLevel && (ui.grammarCategory === '全分野' || g.category === ui.grammarCategory));
+    }
+    function initGrammarQuiz() { ui.gQuizList = getFilteredGrammar(); ui.gQuizIdx = 0; ui.gQuizAnswered = false; ui.gQuizSelected = null; }
+    function setGrammarLevel(lv) { ui.grammarWeakOnly = false; ui.grammarLevel = lv; initGrammarQuiz(); render(); }
+    function setGrammarCategory(cat) { ui.grammarWeakOnly = false; ui.grammarCategory = cat; initGrammarQuiz(); render(); }
+    function answerGrammar(optIdx) {
+      if (ui.gQuizAnswered) return;
+      ui.gQuizAnswered = true; ui.gQuizSelected = optIdx;
+      const q = ui.gQuizList[ui.gQuizIdx]; const ok = optIdx === q.answer;
+      if (!userState.grammarStatus[q.id]) userState.grammarStatus[q.id] = { attempts: 0, correct: 0, weak: false };
+      userState.grammarStatus[q.id].attempts += 1;
+      if (ok) { userState.grammarStatus[q.id].correct += 1; userState.grammarStatus[q.id].weak = false; }
+      else userState.grammarStatus[q.id].weak = true;
+      recordActivity(); render();
+    }
+    function nextGrammar() { ui.gQuizIdx++; ui.gQuizAnswered = false; ui.gQuizSelected = null; render(); }
+    function renderGrammar() {
+      if (!ui.gQuizList.length && ui.grammarSubMode === 'quiz') ui.gQuizList = getFilteredGrammar();
+      return `<div class="space-y-3.5 fade-in pb-4">
+        ${ui.grammarWeakOnly ? `<div class="bg-rose-50 border border-rose-200 rounded-2xl px-3.5 py-2.5 flex items-center justify-between"><div class="text-xs font-extrabold text-rose-700">🔥 苦手文法 集中特訓</div><button onclick="ui.grammarWeakOnly=false; initGrammarQuiz(); render();" class="text-[11px] font-bold text-rose-600 underline">解除</button></div>` : `<div class="grid grid-cols-4 gap-1.5 bg-slate-200/70 p-1 rounded-2xl">${LEVELS.map(lv => `<button onclick="setGrammarLevel(${lv})" class="py-2 rounded-xl text-xs font-extrabold ${ui.grammarLevel === lv ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}">${lv}点</button>`).join('')}</div>`}
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="ui.grammarSubMode='quiz'; render();" class="py-2 rounded-xl text-xs font-bold border ${ui.grammarSubMode === 'quiz' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'}">Part 5 演習</button>
+          <button onclick="ui.grammarSubMode='map'; render();" class="py-2 rounded-xl text-xs font-bold border ${ui.grammarSubMode === 'map' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'}">カテゴリー理解度</button>
+        </div>
+        ${ui.grammarSubMode === 'quiz' ? `${!ui.grammarWeakOnly ? `<div class="flex gap-1.5 overflow-x-auto no-scrollbar">${GRAMMAR_CATEGORIES.map(cat => `<button onclick="setGrammarCategory('${cat}')" class="px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap ${ui.grammarCategory === cat ? 'bg-slate-800 text-white' : 'bg-white text-slate-500 border border-slate-200'}">${cat}</button>`).join('')}</div>` : ''}${renderGrammarQuizBody()}` : renderGrammarMap()}
+      </div>`;
+    }
+    function renderGrammarQuizBody() {
+      if (!ui.gQuizList.length) return `<div class="bg-white rounded-2xl p-8 text-center border border-slate-200"><p class="text-sm font-extrabold">該当する問題がありません</p></div>`;
+      if (ui.gQuizIdx >= ui.gQuizList.length) return `<div class="bg-white rounded-3xl p-6 text-center border border-slate-200 space-y-4"><div class="text-4xl">🎯</div><h3 class="text-lg font-extrabold">完了しました！</h3><button onclick="initGrammarQuiz(); render();" class="w-full py-3 bg-indigo-600 text-white text-xs font-extrabold rounded-xl">もう一度解く</button></div>`;
+      const q = ui.gQuizList[ui.gQuizIdx]; const m = LEVEL_META[q.level];
+      return `<div class="space-y-3">
+        <div class="flex justify-between px-1"><span class="text-xs font-bold text-slate-500">問 ${ui.gQuizIdx + 1} / ${ui.gQuizList.length}</span><span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${m.badge}">${m.label} ・ ${q.category}</span></div>
+        <div class="bg-white rounded-3xl p-5 border border-slate-200"><p class="text-[15px] font-bold text-slate-900 leading-relaxed">${q.question}</p></div>
+        <div class="space-y-2.5">${q.options.map((opt, idx) => {
+          let cls = 'bg-white border-slate-200 text-slate-800';
+          if (ui.gQuizAnswered) { if (idx === q.answer) cls = 'bg-emerald-50 border-emerald-500 text-emerald-800'; else if (idx === ui.gQuizSelected) cls = 'bg-rose-50 border-rose-500 text-rose-800'; else cls = 'bg-slate-50 border-slate-200 text-slate-400'; }
+          return `<button onclick="answerGrammar(${idx})" ${ui.gQuizAnswered ? 'disabled' : ''} class="w-full text-left p-3.5 rounded-2xl border text-xs font-bold ${cls}">(${['A','B','C','D'][idx]}) ${opt}</button>`;
+        }).join('')}</div>
+        ${ui.gQuizAnswered ? `<div class="bg-slate-900 text-white rounded-2xl p-4 space-y-2"><p class="text-xs font-extrabold ${ui.gQuizSelected === q.answer ? 'text-emerald-400' : 'text-rose-400'}">${ui.gQuizSelected === q.answer ? '⭕ 正解！' : `❌ 正解: ${q.options[q.answer]}`}</p><p class="text-xs text-slate-200">${q.explanation}</p><p class="text-[11px] text-slate-400">${q.translation}</p><button onclick="nextGrammar()" class="w-full py-2.5 bg-indigo-500 text-white text-xs font-extrabold rounded-xl">次の問題へ →</button></div>` : ''}
+      </div>`;
+    }
+    function renderGrammarMap() {
+      return `<div class="bg-white rounded-2xl p-4 border border-slate-200 space-y-3"><h3 class="text-xs font-extrabold text-slate-800">カテゴリー別 理解度</h3>${GRAMMAR_CATEGORIES.filter(c => c !== '全分野').map(cat => {
+        const qs = GRAMMAR_DATA.filter(g => g.category === cat);
+        let att = 0, cor = 0; qs.forEach(q => { const st = userState.grammarStatus[q.id]; if (st) { att += st.attempts; cor += st.correct; } });
+        const pct = att > 0 ? Math.round((cor / att) * 100) : 0;
+        return `<div onclick="ui.grammarSubMode='quiz'; setGrammarCategory('${cat}');" class="cursor-pointer"><div class="flex justify-between text-xs font-bold mb-1"><span>${cat}</span><span class="text-indigo-600">${att > 0 ? `${pct}%` : '未挑戦'}</span></div><div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-indigo-500" style="width:${pct}%"></div></div></div>`;
+      }).join('')}</div>`;
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(userState, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `toeic_master_backup_${getTodayStr()}.json`; a.click(); URL.revokeObjectURL(url);
+      showToast('バックアップJSONを保存しました');
+    }
+    function openImportModal() {
+      openModal(`<h3 class="text-base font-extrabold mb-2">データの復元</h3><textarea id="import-json-input" rows="5" class="w-full p-2.5 text-xs border border-slate-300 rounded-xl font-mono"></textarea><div class="grid grid-cols-2 gap-2 mt-4"><button onclick="closeModal()" class="py-2.5 rounded-xl bg-slate-100 text-xs font-bold">閉じる</button><button onclick="confirmImport()" class="py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">復元する</button></div>`);
+    }
+    function confirmImport() {
+      try { userState = normalizeState(JSON.parse(document.getElementById('import-json-input').value.trim())); saveState(); closeModal(); showToast('復元しました'); render(); }
+      catch { showToast('JSON形式エラー'); }
+    }
+    function openResetModal() {
+      openModal(`<h3 class="text-base font-extrabold text-rose-600 mb-2">データをリセットしますか？</h3><div class="grid grid-cols-2 gap-2 mt-4"><button onclick="closeModal()" class="py-2.5 rounded-xl bg-slate-100 text-xs font-bold">キャンセル</button><button onclick="userState=getDefaultState(); saveState(); closeModal(); render(); showToast('リセットしました');" class="py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold">リセット</button></div>`);
+    }
+    function renderReview() {
+      const stats = getOverallStats();
+      return `<div class="space-y-4 fade-in pb-4">
+        <div class="bg-gradient-to-br from-rose-500 to-pink-600 rounded-2xl p-4 text-white">
+          <h2 class="text-base font-extrabold mb-1">弱点集中特訓</h2>
+          <p class="text-xs text-rose-100 mb-3">「要復習」の単語・文法だけを集中演習</p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="jumpToVocab(${userState.targetScore}, true)" class="bg-white text-rose-600 py-2.5 rounded-xl text-xs font-extrabold">苦手単語 (${stats.vWeak}語)</button>
+            <button onclick="jumpToGrammar(${userState.targetScore}, true)" class="bg-white/20 text-white py-2.5 rounded-xl text-xs font-extrabold">苦手文法 (${stats.gWeak}問)</button>
+          </div>
+        </div>
+        ${renderGrammarMap()}
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 space-y-2.5">
+          <h3 class="text-sm font-extrabold">学習データの管理（二重自動保存）</h3>
+          <div class="grid grid-cols-2 gap-2"><button onclick="exportData()" class="py-2.5 rounded-xl bg-slate-100 text-xs font-bold">JSONエクスポート</button><button onclick="openImportModal()" class="py-2.5 rounded-xl bg-slate-100 text-xs font-bold">JSONインポート</button></div>
+          <button onclick="openResetModal()" class="w-full py-2.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold">データをリセット</button>
+        </div>
+      </div>`;
+    }
+
+    // PWA Service Worker 登録
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      await initStorageAndLoad();
+      ui.vocabLevel = userState.targetScore;
+      ui.grammarLevel = userState.targetScore;
+      initGrammarQuiz();
+      render();
+    });
+  </script>
+</body>
+</html>
